@@ -13,6 +13,8 @@ namespace NordicAI.Rag.AspNetCore;
 [PublicAPI]
 public sealed class RagPipelineBuilder
 {
+    private static readonly TimeSpan DefaultHttpTimeout = TimeSpan.FromSeconds(30);
+
     /// <summary>
     /// The underlying service collection being configured.
     /// </summary>
@@ -41,7 +43,8 @@ public sealed class RagPipelineBuilder
     }
 
     /// <summary>
-    /// Registers an embedding provider and its options.
+    /// Registers an embedding provider that requires an HttpClient, along with its options.
+    /// Uses IHttpClientFactory to manage HttpClient lifetime and prevent socket exhaustion.
     /// </summary>
     public RagPipelineBuilder UseEmbedder<TProvider, TOptions>(Action<TOptions>? configure = null)
         where TProvider : class, IEmbeddingProvider
@@ -52,7 +55,11 @@ public sealed class RagPipelineBuilder
             Services.Configure(configure);
         }
 
-        Services.AddSingleton<IEmbeddingProvider, TProvider>();
+        Services.AddHttpClient<IEmbeddingProvider, TProvider>(client =>
+        {
+            client.Timeout = DefaultHttpTimeout;
+        });
+
         return this;
     }
 
@@ -67,7 +74,8 @@ public sealed class RagPipelineBuilder
     }
 
     /// <summary>
-    /// Registers a vector store implementation and its options.
+    /// Registers a vector store that requires an HttpClient, along with its options.
+    /// Uses IHttpClientFactory to manage HttpClient lifetime and prevent socket exhaustion.
     /// </summary>
     public RagPipelineBuilder UseVectorStore<TStore, TOptions>(Action<TOptions>? configure = null)
         where TStore : class, IVectorStore
@@ -78,12 +86,16 @@ public sealed class RagPipelineBuilder
             Services.Configure(configure);
         }
 
-        Services.AddSingleton<IVectorStore, TStore>();
+        Services.AddHttpClient<IVectorStore, TStore>(client =>
+        {
+            client.Timeout = DefaultHttpTimeout;
+        });
+
         return this;
     }
 
     /// <summary>
-    /// Registers a vector store implementation without additional options.
+    /// Registers a vector store without additional options (e.g. InMemoryVectorStore).
     /// </summary>
     public RagPipelineBuilder UseVectorStore<TStore>()
         where TStore : class, IVectorStore
@@ -93,7 +105,8 @@ public sealed class RagPipelineBuilder
     }
 
     /// <summary>
-    /// Registers a reranker implementation and its options.
+    /// Registers a reranker that requires an HttpClient, along with its options.
+    /// Uses IHttpClientFactory to manage HttpClient lifetime and prevent socket exhaustion.
     /// </summary>
     public RagPipelineBuilder UseReranker<TReranker, TOptions>(Action<TOptions>? configure = null)
         where TReranker : class, IReranker
@@ -104,12 +117,16 @@ public sealed class RagPipelineBuilder
             Services.Configure(configure);
         }
 
-        Services.AddSingleton<IReranker, TReranker>();
+        Services.AddHttpClient<IReranker, TReranker>(client =>
+        {
+            client.Timeout = DefaultHttpTimeout;
+        });
+
         return this;
     }
 
     /// <summary>
-    /// Registers a reranker implementation without additional options.
+    /// Registers a reranker without additional options.
     /// </summary>
     public RagPipelineBuilder UseReranker<TReranker>()
         where TReranker : class, IReranker

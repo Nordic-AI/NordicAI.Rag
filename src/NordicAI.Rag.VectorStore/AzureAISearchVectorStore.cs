@@ -14,7 +14,7 @@ namespace NordicAI.Rag.VectorStore;
 /// <summary>
 /// Vector store backed by Azure AI Search. Designed for Azure-native deployments.
 /// </summary>
-#pragma warning disable CA1848 // For performance, use LoggerMessage delegates -- suppressed: network I/O dominates
+#pragma warning disable CA1848, CA1873 // LoggerMessage perf -- suppressed: network I/O dominates
 public sealed class AzureAISearchVectorStore : IVectorStore
 {
     private readonly HttpClient _httpClient;
@@ -157,63 +157,75 @@ public sealed class AzureAISearchVectorStore : IVectorStore
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(documentId);
 
-        // Azure AI Search requires knowing the document keys to delete.
-        // First search for all chunks with this documentId, then delete by key.
         string searchUrl = $"{_options.Endpoint.TrimEnd('/')}/indexes/{_options.IndexName}" +
                            $"/docs/search?api-version={_options.ApiVersion}";
-
-        var searchBody = new
-        {
-            filter = $"documentId eq '{EscapeODataString(documentId)}'",
-            select = "id",
-            top = 1000,
-        };
-
-        var keysToDelete = await _resilience.ExecuteAsync(async token =>
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Post, searchUrl);
-            request.Content = JsonContent.Create(searchBody, options: JsonOpts);
-            request.Headers.Add("api-key", _options.ApiKey);
-
-            using var response = await _httpClient.SendAsync(request, token).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-
-            var result = await response.Content
-                .ReadFromJsonAsync<AzureSearchResponse>(JsonOpts, token)
-                .ConfigureAwait(false);
-
-            return result?.Value?.Select(r => r.Id).ToList() ?? [];
-        }, ct).ConfigureAwait(false);
-
-        if (keysToDelete.Count == 0)
-        {
-            return;
-        }
-
         string deleteUrl = $"{_options.Endpoint.TrimEnd('/')}/indexes/{_options.IndexName}" +
                            $"/docs/index?api-version={_options.ApiVersion}";
 
-        var deleteBody = new
+        int totalDeleted = 0;
+        List<string> keysToDelete;
+
+        // Page through all matching chunks since Azure AI Search caps results at 1000
+        do
         {
-            value = keysToDelete.Select(id => new Dictionary<string, object>
+            ct.ThrowIfCancellationRequested();
+
+            var searchBody = new
             {
-                ["@search.action"] = "delete",
-                ["id"] = id,
-            }).ToList(),
-        };
+                filter = $"documentId eq '{EscapeODataString(documentId)}'",
+                select = "id",
+                top = 1000,
+            };
 
-        await _resilience.ExecuteAsync(async token =>
+            keysToDelete = await _resilience.ExecuteAsync(async token =>
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, searchUrl);
+                request.Content = JsonContent.Create(searchBody, options: JsonOpts);
+                request.Headers.Add("api-key", _options.ApiKey);
+
+                using var response = await _httpClient.SendAsync(request, token).ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+
+                var result = await response.Content
+                    .ReadFromJsonAsync<AzureSearchResponse>(JsonOpts, token)
+                    .ConfigureAwait(false);
+
+                return result?.Value?.Select(r => r.Id).ToList() ?? [];
+            }, ct).ConfigureAwait(false);
+
+            if (keysToDelete.Count == 0)
+            {
+                break;
+            }
+
+            var deleteBody = new
+            {
+                value = keysToDelete.Select(id => new Dictionary<string, object>
+                {
+                    ["@search.action"] = "delete",
+                    ["id"] = id,
+                }).ToList(),
+            };
+
+            await _resilience.ExecuteAsync(async token =>
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, deleteUrl);
+                request.Content = JsonContent.Create(deleteBody, options: JsonOpts);
+                request.Headers.Add("api-key", _options.ApiKey);
+
+                using var response = await _httpClient.SendAsync(request, token).ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+            }, ct).ConfigureAwait(false);
+
+            totalDeleted += keysToDelete.Count;
+        }
+        while (keysToDelete.Count == 1000);
+
+        if (totalDeleted > 0)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, deleteUrl);
-            request.Content = JsonContent.Create(deleteBody, options: JsonOpts);
-            request.Headers.Add("api-key", _options.ApiKey);
-
-            using var response = await _httpClient.SendAsync(request, token).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-        }, ct).ConfigureAwait(false);
-
-        _logger.LogInformation("Deleted {Count} documents for {DocumentId} from Azure AI Search",
-            keysToDelete.Count, documentId);
+            _logger.LogInformation("Deleted {Count} documents for {DocumentId} from Azure AI Search",
+                totalDeleted, documentId);
+        }
     }
 
     private static string? BuildFilterExpression(SearchFilter filter)

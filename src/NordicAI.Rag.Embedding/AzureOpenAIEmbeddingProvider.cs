@@ -68,7 +68,7 @@ public sealed class AzureOpenAIEmbeddingProvider : IEmbeddingProvider
     }
 
     private async Task<List<float[]>> EmbedBatchCoreAsync(
-        IReadOnlyList<string> texts, CancellationToken ct)
+        List<string> texts, CancellationToken ct)
     {
         string url = $"{_options.Endpoint.TrimEnd('/')}/openai/deployments/{_options.DeploymentName}" +
                      $"/embeddings?api-version={_options.ApiVersion}";

@@ -16,7 +16,7 @@ namespace NordicAI.Rag.Retrieval;
 /// Reranker that calls a locally hosted cross-encoder model endpoint.
 /// Expects a REST API that accepts query-document pairs and returns relevance scores.
 /// </summary>
-#pragma warning disable CA1848 // For performance, use LoggerMessage delegates -- suppressed: network I/O dominates
+#pragma warning disable CA1848, CA1873 // LoggerMessage perf -- suppressed: network I/O dominates
 public sealed class CrossEncoderReranker : IReranker
 {
     private readonly HttpClient _httpClient;

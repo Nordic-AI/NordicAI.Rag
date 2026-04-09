@@ -15,7 +15,7 @@ namespace NordicAI.Rag.VectorStore;
 /// <summary>
 /// Vector store backed by Qdrant. Recommended for on-premises deployments.
 /// </summary>
-#pragma warning disable CA1848 // For performance, use LoggerMessage delegates -- suppressed: network I/O dominates
+#pragma warning disable CA1848, CA1873 // LoggerMessage perf -- suppressed: network I/O dominates
 public sealed class QdrantVectorStore : IVectorStore
 {
     private readonly HttpClient _httpClient;

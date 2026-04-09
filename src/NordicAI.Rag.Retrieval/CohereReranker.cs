@@ -16,7 +16,7 @@ namespace NordicAI.Rag.Retrieval;
 /// <summary>
 /// Reranker that calls the Cohere Rerank API.
 /// </summary>
-#pragma warning disable CA1848 // For performance, use LoggerMessage delegates -- suppressed: network I/O dominates
+#pragma warning disable CA1848, CA1873 // LoggerMessage perf -- suppressed: network I/O dominates
 public sealed class CohereReranker : IReranker
 {
     private readonly HttpClient _httpClient;

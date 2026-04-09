@@ -71,7 +71,7 @@ public sealed class OpenAIEmbeddingProvider : IEmbeddingProvider
     }
 
     private async Task<List<float[]>> EmbedBatchCoreAsync(
-        IReadOnlyList<string> texts, CancellationToken ct)
+        List<string> texts, CancellationToken ct)
     {
         string url = $"{_options.BaseUrl.TrimEnd('/')}/embeddings";
 
