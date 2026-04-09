@@ -38,6 +38,12 @@ public sealed class CrossEncoderReranker : IReranker
         _httpClient = httpClient;
         _options = options.Value;
         _logger = logger;
+
+        if (string.IsNullOrWhiteSpace(_options.BaseUrl))
+        {
+            throw new ArgumentException("Cross-encoder base URL is required.", nameof(options));
+        }
+
         _resilience = new ResiliencePipelineBuilder()
             .AddRetry(new RetryStrategyOptions
             {

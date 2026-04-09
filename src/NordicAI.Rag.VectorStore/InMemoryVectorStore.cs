@@ -45,7 +45,7 @@ public sealed class InMemoryVectorStore : IVectorStore
             return Task.FromResult<IReadOnlyList<ScoredChunk>>([]);
         }
 
-        var candidates = _chunks.Values.AsEnumerable();
+        var candidates = _chunks.Values.ToList().AsEnumerable();
 
         if (filter?.DocumentIds is { Count: > 0 } docIds)
         {

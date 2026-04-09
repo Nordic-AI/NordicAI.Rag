@@ -37,6 +37,17 @@ public sealed class QdrantVectorStore : IVectorStore
         _httpClient = httpClient;
         _options = options.Value;
         _logger = logger;
+
+        if (string.IsNullOrWhiteSpace(_options.Host))
+        {
+            throw new ArgumentException("Qdrant host is required.", nameof(options));
+        }
+
+        if (string.IsNullOrWhiteSpace(_options.CollectionName))
+        {
+            throw new ArgumentException("Qdrant collection name is required.", nameof(options));
+        }
+
         _resilience = new ResiliencePipelineBuilder()
             .AddRetry(new RetryStrategyOptions
             {

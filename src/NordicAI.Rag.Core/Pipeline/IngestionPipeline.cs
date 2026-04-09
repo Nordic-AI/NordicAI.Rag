@@ -28,6 +28,9 @@ public partial class IngestionPipeline(
 
         using var activity = RagActivitySource.StartIngestion(document.Id);
 
+        // Remove existing chunks for this document to prevent stale duplicates on re-ingest
+        await store.DeleteByDocumentIdAsync(document.Id, ct).ConfigureAwait(false);
+
         var chunks = new List<DocumentChunk>();
         await foreach (var chunk in chunker.ChunkAsync(document, ct).ConfigureAwait(false))
         {
@@ -84,7 +87,7 @@ public partial class IngestionPipeline(
     /// Attempts batch embedding first; falls back to sequential single-embed on failure.
     /// </summary>
     private async Task<IReadOnlyList<float[]>> EmbedWithFallbackAsync(
-        IReadOnlyList<string> texts, CancellationToken ct)
+        List<string> texts, CancellationToken ct)
     {
         using var activity = RagActivitySource.StartEmbed(embedder.GetType().Name, texts.Count);
 

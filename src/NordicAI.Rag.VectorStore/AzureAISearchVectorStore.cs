@@ -230,11 +230,23 @@ public sealed class AzureAISearchVectorStore : IVectorStore
         {
             foreach (var (key, value) in matches)
             {
+                if (!IsValidODataFieldName(key))
+                {
+                    throw new ArgumentException($"Invalid metadata key for OData filter: '{key}'");
+                }
+
                 clauses.Add($"{key} eq '{EscapeODataString(value.ToString() ?? string.Empty)}'");
             }
         }
 
         return clauses.Count > 0 ? string.Join(" and ", clauses) : null;
+    }
+
+    private static bool IsValidODataFieldName(string name)
+    {
+        return !string.IsNullOrEmpty(name)
+            && name.All(c => char.IsLetterOrDigit(c) || c == '_')
+            && char.IsLetter(name[0]);
     }
 
     private static string EscapeODataString(string value)

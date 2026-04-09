@@ -30,6 +30,16 @@ public partial class RetrievalPipeline(
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
         options ??= new RetrievalOptions();
 
+        if (options.TopK <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "TopK must be greater than zero.");
+        }
+
+        if (options.TopN <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "TopN must be greater than zero.");
+        }
+
         using var activity = RagActivitySource.StartRetrieval(query);
         var sw = Stopwatch.StartNew();
 

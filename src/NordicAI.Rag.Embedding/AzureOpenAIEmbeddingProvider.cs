@@ -96,6 +96,12 @@ public sealed class AzureOpenAIEmbeddingProvider : IEmbeddingProvider
                 throw new RagProviderException("AzureOpenAI", "EmbedBatch", "Empty response from Azure OpenAI");
             }
 
+            if (result.Data.Count != texts.Count)
+            {
+                throw new RagProviderException("AzureOpenAI", "EmbedBatch",
+                    $"Expected {texts.Count} embeddings but received {result.Data.Count}");
+            }
+
             return result.Data
                 .OrderBy(d => d.Index)
                 .Select(d => d.Embedding)

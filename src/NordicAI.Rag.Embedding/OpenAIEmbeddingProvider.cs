@@ -94,6 +94,12 @@ public sealed class OpenAIEmbeddingProvider : IEmbeddingProvider
                 throw new RagProviderException("OpenAI", "EmbedBatch", "Empty response from OpenAI");
             }
 
+            if (result.Data.Count != texts.Count)
+            {
+                throw new RagProviderException("OpenAI", "EmbedBatch",
+                    $"Expected {texts.Count} embeddings but received {result.Data.Count}");
+            }
+
             return result.Data
                 .OrderBy(d => d.Index)
                 .Select(d => d.Embedding)

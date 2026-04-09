@@ -7,7 +7,7 @@ A composable, provider-agnostic RAG (Retrieval-Augmented Generation) pipeline li
 
 ## Why
 
-Most RAG implementations are tightly coupled to a single vector store or embedding provider. This library provides clean abstractions so you can swap chunkers, embedders, vector stores, and rerankers independently — without touching pipeline logic.
+Most RAG implementations are tightly coupled to a single vector store or embedding provider. This library provides clean abstractions so you can swap chunkers, embedders, vector stores, and rerankers independently, without touching pipeline logic.
 
 ## Architecture
 
@@ -81,12 +81,12 @@ app.MapPost("/retrieve", async (RetrievalPipeline pipeline, string query) =>
 
 ### Ingestion
 ```
-RawDocument → IDocumentChunker → IEmbeddingProvider → IVectorStore.UpsertBatch
+RawDocument -> IDocumentChunker -> IEmbeddingProvider -> IVectorStore.UpsertBatch
 ```
 
 ### Retrieval
 ```
-Query → IEmbeddingProvider.Embed → IVectorStore.Search → IReranker.Rerank (optional) → RetrievalResult
+Query -> IEmbeddingProvider.Embed -> IVectorStore.Search -> IReranker.Rerank (optional) -> RetrievalResult
 ```
 
 ## Chunking Strategies
@@ -103,24 +103,24 @@ All chunkers accept `ChunkerOptions` to configure `MaxTokens`, `OverlapTokens`, 
 ## Providers
 
 ### Embedding
-- **AzureOpenAIEmbeddingProvider** — text-embedding-3-small/large via Azure OpenAI
-- **OpenAIEmbeddingProvider** — Direct OpenAI API
-- **OllamaEmbeddingProvider** — Local/on-prem models (e.g. nomic-embed-text)
+- **AzureOpenAIEmbeddingProvider** - text-embedding-3-small/large via Azure OpenAI
+- **OpenAIEmbeddingProvider** - Direct OpenAI API
+- **OllamaEmbeddingProvider** - Local/on-prem models (e.g. nomic-embed-text)
 
 ### Vector Store
-- **InMemoryVectorStore** — SIMD-accelerated cosine similarity, for testing/prototyping
-- **QdrantVectorStore** — Recommended for on-prem deployments
-- **AzureAISearchVectorStore** — Azure-native deployments
+- **InMemoryVectorStore** - SIMD-accelerated cosine similarity, for testing and prototyping
+- **QdrantVectorStore** - Recommended for on-prem deployments
+- **AzureAISearchVectorStore** - Azure-native deployments
 
 ### Reranker
-- **CrossEncoderReranker** — Local cross-encoder model endpoint
-- **CohereReranker** — Cohere Rerank API
+- **CrossEncoderReranker** - Local cross-encoder model endpoint
+- **CohereReranker** - Cohere Rerank API
 
 ## Resilience
 
 - All HTTP providers use Polly v8 retry policies (3 attempts, exponential backoff + jitter)
 - Batch embedding failures automatically fall back to sequential single-embed
-- Vector store upserts are idempotent — duplicate chunk IDs overwrite
+- Vector store upserts are idempotent; duplicate chunk IDs overwrite
 - Full `CancellationToken` propagation through the entire call chain
 
 ## Observability

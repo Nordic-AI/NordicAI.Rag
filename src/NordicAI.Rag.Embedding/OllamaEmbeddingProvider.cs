@@ -30,6 +30,16 @@ public sealed class OllamaEmbeddingProvider : IEmbeddingProvider
         _httpClient = httpClient;
         _options = options.Value;
         _resilience = ProviderResilience.CreateHttpPipeline();
+
+        if (string.IsNullOrWhiteSpace(_options.BaseUrl))
+        {
+            throw new ArgumentException("Ollama base URL is required.", nameof(options));
+        }
+
+        if (string.IsNullOrWhiteSpace(_options.Model))
+        {
+            throw new ArgumentException("Ollama model name is required.", nameof(options));
+        }
     }
 
     public int Dimensions => _options.Dimensions;
@@ -75,6 +85,12 @@ public sealed class OllamaEmbeddingProvider : IEmbeddingProvider
             if (result?.Embeddings is null || result.Embeddings.Count == 0)
             {
                 throw new RagProviderException("Ollama", "Embed", "Empty response from Ollama");
+            }
+
+            if (result.Embeddings.Count != texts.Count)
+            {
+                throw new RagProviderException("Ollama", "Embed",
+                    $"Expected {texts.Count} embeddings but received {result.Embeddings.Count}");
             }
 
             return result.Embeddings;
