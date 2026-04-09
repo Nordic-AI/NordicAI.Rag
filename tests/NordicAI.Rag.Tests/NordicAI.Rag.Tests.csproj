@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>NordicAI.Rag.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NordicAI.Rag.Core\NordicAI.Rag.Core.csproj" />
+    <ProjectReference Include="..\..\src\NordicAI.Rag.Chunking\NordicAI.Rag.Chunking.csproj" />
+    <ProjectReference Include="..\..\src\NordicAI.Rag.Embedding\NordicAI.Rag.Embedding.csproj" />
+    <ProjectReference Include="..\..\src\NordicAI.Rag.VectorStore\NordicAI.Rag.VectorStore.csproj" />
+    <ProjectReference Include="..\..\src\NordicAI.Rag.Retrieval\NordicAI.Rag.Retrieval.csproj" />
+    <ProjectReference Include="..\..\src\NordicAI.Rag.AspNetCore\NordicAI.Rag.AspNetCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NSubstitute" Version="5.1.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>
